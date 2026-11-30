@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bourse Simulateur Pro</title>
+<style>
+:root{--bg:#0b1220;--p:#131c30;--p2:#1a2540;--b:rgba(255,255,255,.08);--t:#e8edf7;--m:#8b98b3;--up:#2dd4a7;--dn:#ff6b6b;--ac:#f5b942}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--t);font:14px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums;padding:10px;max-width:980px;margin:auto}
+button,input,select{font:inherit;color:inherit}
+.top{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;margin-bottom:8px}
+.eq{font-size:1.9rem;font-weight:800;letter-spacing:-.5px}.sub{color:var(--m);font-size:.78rem}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.btn{background:var(--p2);border:1px solid var(--b);padding:7px 11px;border-radius:8px;cursor:pointer;font-weight:600;font-size:.8rem}
+.btn:hover{background:#243256}.btn.on{background:var(--ac);color:#111;border-color:var(--ac)}
+.buy{background:var(--up);color:#06231b;border:0}.sell{background:var(--dn);color:#2b0707;border:0}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--b);margin-bottom:10px}
+.tab{background:none;border:0;padding:9px 14px;color:var(--m);font-weight:700;cursor:pointer;border-bottom:2px solid transparent}
+.tab.on{color:var(--t);border-color:var(--ac)}
+.pg{display:none}.pg.on{display:block}
+.grid{display:grid;grid-template-columns:260px 1fr;gap:10px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.eq{font-size:1.5rem}}
+.box{background:var(--p);border:1px solid var(--b);border-radius:12px;padding:10px}
+.it{display:grid;grid-template-columns:44px 1fr auto 62px;gap:6px;align-items:center;padding:7px 8px;border-radius:8px;cursor:pointer;font-size:.8rem;border:1px solid transparent}
+.it:hover{background:var(--p2)}.it.on{background:var(--p2);border-color:var(--ac)}
+.it span:nth-child(2){color:var(--m);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.up{color:var(--up)}.dn{color:var(--dn)}
+canvas{width:100%;display:block}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.st div{background:var(--p2);border-radius:8px;padding:6px 8px;font-size:.75rem;color:var(--m)}.st b{display:block;color:var(--t);font-size:.86rem}
+input,select{background:#0a1020;border:1px solid var(--b);border-radius:8px;padding:8px;width:100%}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:.8rem}th,td{text-align:right;padding:6px 4px;border-bottom:1px solid var(--b)}th:first-child,td:first-child{text-align:left}th{color:var(--m);font-weight:600}
+h3{font-size:.9rem;margin:0 0 6px}.news div{padding:4px 0;border-bottom:1px solid var(--b);font-size:.78rem}
+#au{position:fixed;inset:0;background:var(--bg);display:none;align-items:center;justify-content:center;z-index:20;padding:14px}#au .box{width:100%;max-width:340px;display:flex;flex-direction:column;gap:9px}.eb{color:var(--ac)}
+#toast{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:var(--ac);color:#111;padding:9px 16px;border-radius:10px;font-weight:700;display:none;z-index:9}
+.hm{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:4px}.hm div{padding:5px 2px;border-radius:6px;text-align:center;font-size:.68rem;cursor:pointer;line-height:1.25}.hm b{display:block;font-size:.76rem}.chips{display:flex;gap:6px;flex-wrap:wrap}.chips:not(:empty){margin-bottom:8px}.chip{font-size:.72rem;padding:3px 9px;border-radius:99px;border:1px solid currentColor;background:var(--p)}
+</style></head><body>
+<div id="au"><div class="box"><div class="eq" style="font-size:1.3rem">📈 Bourse Simulateur Pro</div><div class="sub">Crée un compte (pseudo + mot de passe) : ta progression est sauvegardée sous ton identifiant sur cet appareil.</div><input id="un" placeholder="Pseudo" maxlength="16" autocomplete="username"><input id="pw" type="password" placeholder="Mot de passe (4 caractères min.)" autocomplete="current-password"><div class="sub dn" id="ae"></div><button class="btn on" onclick="auth(0)">Se connecter</button><button class="btn" onclick="auth(1)">Créer le compte</button></div></div>
+<div class="top"><div><div class="sub" id="clk"></div><div class="eq" id="eq"></div><div class="sub" id="eqs"></div></div>
+<div class="row"><span class="sub" id="reg"></span><button class="btn" id="spd" onclick="spd()">x1</button><button class="btn" onclick="out()">Sortir</button></div></div>
+<div class="tabs"><button class="tab on" onclick="tab(0,this)">Marché</button><button class="tab" onclick="tab(1,this)">Portefeuille</button><button class="tab" onclick="tab(2,this)">Performance</button><button class="tab" onclick="tab(3,this)">Événements <span class="eb" id="eb"></span></button><button class="tab" onclick="tab(4,this)">🛒 Boutique</button><button class="tab" onclick="tab(5,this)">🏆 Classement</button><button class="tab" onclick="tab(6,this)">⭐ Progression</button></div>
+
+<div class="chips" id="evb"></div><div class="pg on" id="p0"><div class="grid"><div class="box" id="list"></div><div>
+<div class="box" style="margin-bottom:10px"><h3>Carte du marché (variation du jour)</h3><div class="hm" id="hm"></div></div><div class="box"><div class="row" style="justify-content:space-between"><b id="sn"></b><b id="sp"></b></div>
+<div class="row" style="margin:6px 0"><button class="btn tf" onclick="setTf(3,this)">3 ticks</button><button class="btn tf on" onclick="setTf(5,this)">5 ticks</button><button class="btn tf" onclick="setTf(10,this)">10 ticks</button><button class="btn" id="bb" onclick="bbt(this)">Bollinger</button><select id="cm" style="width:auto;padding:6px 8px;font-size:.8rem" onchange="CM=this.value;chart()"><option value="c">🕯️ Bougies</option><option value="r">📊 Réaliste (volume, MM20, curseur)</option><option value="h">Heikin-Ashi</option><option value="b">Barres OHLC</option><option value="l">Ligne</option><option value="a">Aire</option></select></div>
+<canvas id="cv" height="230"></canvas><div class="st" id="as"></div></div>
+<div class="box" style="margin-top:10px"><h3>Passer un ordre</h3>
+<div class="f"><select id="ty" onchange="tyc()"><option value="m">Au marché</option><option value="l">Limite</option><option value="s">Stop</option></select><input id="pr" type="number" placeholder="Prix déclencheur" disabled></div>
+<div class="f"><input id="am" type="number" value="500" min="10"><div class="row"><button class="btn" onclick="pc(.1)">10%</button><button class="btn" onclick="pc(.25)">25%</button><button class="btn" onclick="pc(.5)">50%</button></div></div>
+<div class="f" style="grid-template-columns:1fr 1fr 1fr"><button class="btn buy" onclick="order(1)">ACHETER</button><button class="btn sell" onclick="order(-1)">VENDRE</button><button class="btn sell" style="opacity:.75" onclick="order(-2)">SHORT</button></div><div class="row" style="margin-bottom:6px"><button class="btn" id="cl" onclick="clo(sel)" style="display:none">Tout clôturer sur cet actif</button></div>
+<div class="sub" id="held"></div><div class="sub">Levier max x2 • frais 0,1 % • ta connexion et ta RAM limitent tes ordres (voir Boutique) • VENDRE ferme ta position (jamais plus que ce que tu détiens) • SHORT = parier à la baisse • appel de marge sous 20 % de fonds propres.</div></div>
+<div class="box news" style="margin-top:10px"><h3>Flash infos</h3><div id="news"></div></div>
+</div></div></div>
+
+<div class="pg" id="p1"><div class="box"><h3>Positions</h3><div style="overflow:auto"><table id="pos"></table></div></div>
+<div class="box" style="margin-top:10px"><h3>Ordres en attente</h3><div style="overflow:auto"><table id="ord"></table></div></div>
+<div class="box" style="margin-top:10px"><h3>Historique des clôtures</h3><div style="overflow:auto"><table id="his"></table></div></div></div>
+
+<div class="pg" id="p2"><div class="box"><h3>Courbe de patrimoine</h3><canvas id="ec" height="180"></canvas><div class="st" id="ms"></div></div>
+<div class="box" style="margin-top:10px"><h3>Classement des joueurs de cet appareil</h3><div id="lb"></div></div>
+<div class="box" style="margin-top:10px"><h3>Succès</h3><div class="row" id="ach"></div></div>
+<div class="box" style="margin-top:10px"><h3>Sauvegarde</h3><div class="row"><button class="btn" onclick="exp()">Exporter</button><button class="btn" onclick="imp.click()">Importer</button><button class="btn sell" onclick="rst()">Tout réinitialiser</button><input type="file" id="imp" accept=".json" hidden onchange="impf(this)"></div>
+<div class="sub" style="margin-top:6px">Simulation : cours générés par un modèle (volatilité, bêta, régimes, chocs), pas de cotations en direct. Tes données restent dans ce navigateur : exporte-les avant de changer d'adresse.</div></div></div>
+<div class="pg" id="p3"><div class="box"><h3>Événements en cours</h3><div id="eva"></div></div><div class="box news" style="margin-top:10px"><h3>Historique</h3><div id="evh"></div></div><div class="sub" style="margin-top:6px">Des événements surviennent au hasard (krach, taux, pétrole, IA, crypto, géopolitique…). Ils provoquent un choc immédiat puis influencent les cours pendant quelques ticks.</div></div>
+<div class="pg" id="p4"><div class="box" id="pcs" style="margin-bottom:10px"></div><div id="shop"></div></div>
+<div class="pg" id="p5"><div id="rk"></div><div class="sub">Classement des comptes créés sur cet appareil, trié par patrimoine total. Le gain ne compte que le trading (le matériel acheté est retiré).</div></div>
+<div class="pg" id="p6"><div id="pro"></div></div>
+<div id="toast"></div>
+<script>
+const KEY='bourse_sim_v1',TPD=26,TPY=252*TPD,DT=1/TPY,FEE=.001,H=300,SM=.16,NZ=.7,NEW0=3000;let START=100000;
+const A=[['SPY','S&P 500 ETF',680,.09,.16,1,24,'m'],['QQQ','Nasdaq 100 ETF',610,.11,.21,1.2,31,'m'],['AAPL','Apple',270,.1,.27,1.15,33],['MSFT','Microsoft',490,.11,.25,1.05,35],['NVDA','NVIDIA',180,.18,.5,1.75,45],['GOOGL','Alphabet',310,.11,.28,1.05,26],['AMZN','Amazon',230,.12,.32,1.3,36],['META','Meta',700,.13,.33,1.25,27],['TSLA','Tesla',420,.12,.58,2,180],['JPM','JPMorgan',300,.08,.22,1.1,14],['MC','LVMH',590,.07,.28,1,22],['TTE','TotalEnergies',58,.06,.22,.7,8],['XAU','Or (once)',4100,.05,.14,.05,0,'m'],['OIL','Pétrole WTI',62,.03,.35,.5,0,'m'],['BTC','Bitcoin',95000,.2,.55,1.2,0,'m'],['ETH','Ethereum',3300,.2,.7,1.4,0,'m'],['SOL','Solana',140,.2,.8,1.5,0,'m'],['AMD','AMD',165,.13,.5,1.7,40],['NFLX','Netflix',1150,.12,.35,1.2,45],['KO','Coca-Cola',70,.06,.14,.5,24],['XOM','ExxonMobil',115,.06,.24,.8,15]].map(a=>({s:a[0],n:a[1],p:a[2],mu:a[3],vol:a[4],b:a[5],pe:a[6],k:a[7]||'e'}));
+const REG=[['🐂 Haussier',.35,.85],['😐 Neutre',0,1],['🐻 Baissier',-.5,1.35],['⚡ Volatil',0,1.9]];
+const ACH=[['Premier ordre','Passer un ordre',s=>s.n>0],['Diversifié','5 positions ouvertes',s=>Object.keys(s.pos).length>=5],['+10 %','Patrimoine à 110 000 $',s=>eqv()>=1.1*START],['Short gagnant','Clôturer un short en gain',s=>s.sw],['Millionnaire','Patrimoine à 1 000 000 $',s=>eqv()>=1e6],['Survivant','Subir un appel de marge',s=>s.mc],['Trader actif','Passer 20 ordres',s=>s.n>=20],['+25 %','Patrimoine à 125 000 $',s=>eqv()>=1.25*START],['Double mise','Patrimoine à 200 000 $',s=>eqv()>=2*START],['Grand écart','10 positions ouvertes',s=>Object.keys(s.pos).length>=10],['Crypto-roi','Détenir BTC, ETH et SOL',s=>s.pos.BTC&&s.pos.ETH&&s.pos.SOL],['À contre-courant','Avoir un short ouvert',s=>Object.values(s.pos).some(v=>v.q<0)],['Patient','Avoir un ordre limite ou stop en attente',s=>s.ord.some(o=>o.ty!='m')]];
+const PCD={
+g:[['GeForce GT 710',50,2],['GeForce GT 1030',90,4],['GeForce GTX 750 Ti',110,6],['GeForce GTX 1050 Ti',140,9],['Radeon RX 570',130,11],['GeForce GTX 1650',170,14],['GeForce GTX 1660 Super',230,20],['GeForce RTX 3050',250,22],['Radeon RX 6600',250,24],['GeForce RTX 3060',330,30],['Intel Arc A770',300,32],['Radeon RX 7600',270,33],['GeForce RTX 4060',300,34],['GeForce RTX 4060 Ti',400,40],['GeForce RTX 3070',500,42],['GeForce RTX 4070',550,52],['Radeon RX 6800 XT',650,52],['Radeon RX 7800 XT',500,55],['GeForce RTX 4070 Super',600,60],['GeForce RTX 3090',1500,62],['Radeon RX 7900 XTX',950,72],['GeForce RTX 4080 Super',1000,76],['GeForce RTX 5080',1000,85],['GeForce RTX 4090',1800,90],['GeForce RTX 5090',2000,100]],
+c:[['Celeron G3900',40,1],['Athlon 3000G',55,1],['Ryzen 3 4100',90,2],['Core i3-12100F',110,2],['Core i5-12400F',160,3],['Ryzen 5 5600X',170,3],['Ryzen 5 7600X',230,3],['Core i7-13700K',350,4],['Ryzen 7 7800X3D',420,4],['Core i9-14900K',550,5],['Ryzen 9 9950X',600,5],['Threadripper 7970X',2500,6]],
+r:[['4 Go',20,3],['8 Go',35,5],['16 Go',60,8],['32 Go',110,12],['64 Go',220,16],['128 Go',450,24]],
+n:[['10 Mbit/s (ADSL)',0,4,.006],['20 Mbit/s',30,3,.004],['50 Mbit/s',60,2,.0025],['100 Mbit/s (fibre)',120,1,.0012],['200 Mbit/s',250,1,.0006],['500 Mbit/s',500,0,.0002],['1 Gbit/s',1000,0,0]]};
+[['g',50,1e8],['c',40,5e7],['r',20,2.5e7],['n',30,1e7]].forEach(([k,a,b])=>{const L=PCD[k];L.forEach((x,i)=>{if(i)x[1]=+(a*Math.pow(b/a,i/(L.length-1))).toPrecision(2)})});
+const CATS=[['g','🎮 Carte graphique'],['c','🧠 Processeur'],['r','💾 RAM'],['n','📡 Connexion internet']];
+const PC=()=>S.pc||(S.pc={g:0,c:0,r:0,n:0}),PX=k=>PCD[k][PC()[k]],SL=()=>PX('r')[2],cpuT=()=>PX('c')[2],nc=()=>Math.min(60,Math.round(10+PX('g')[2]*.5)),xp=(px,dq)=>px*(1+Math.sign(dq)*PX('n')[3]*Math.random());
+const ef=(k,x)=>k=='g'?'niveau '+x[2]:k=='c'?'niveau '+x[2]+(x[2]>=4?' • x4':x[2]>=2?' • x2':''):k=='r'?x[2]+' emplacements':'latence '+x[2]+' tick'+(x[2]>1?'s':'')+' • glissement '+(x[3]*100).toFixed(2)+' %';
+function rankUI(){const L=Object.entries(U).map(([k,u])=>{const z=k==cur?S:u.S,st=z.st||100000,e=z.cash+Object.entries(z.pos).reduce((a,[x,v])=>a+v.q*P(x),0);return{k,n:u.n,z,p:z.pc||{g:0,c:0,r:0,n:0},st,e,pl:e-st+(z.inv||0)}}).sort((a,b)=>b.e-a.e);
+const row=([s,v])=>{const p=(P(s)-v.avg)*v.q;return`<tr><td>${s}</td><td>${v.q>0?'long':'short'}</td><td>${Math.abs(v.q).toLocaleString('fr-FR',{maximumSignificantDigits:4})}</td><td>${fm(Math.abs(v.q*P(s)))}</td><td class="${cl(p)}">${sg(p)}${fm(Math.abs(p))}</td></tr>`};
+$('rk').innerHTML=L.map((r,i)=>{const ps=Object.entries(r.z.pos),pcs=CATS.map(([c,t])=>`<div>${t}<b>${PCD[c][r.p[c]][0]}</b></div>`).join('');return`<div class="box" style="margin-bottom:10px;${r.k==cur?'border-color:var(--ac)':''}"><div class="row" style="justify-content:space-between"><b style="font-size:1.05rem">${['🥇','🥈','🥉'][i]||(i+1)+'.'} ${r.n}${r.k==cur?' (toi)':''} <span class="sub">${TT[r.z.ti||0][0]} • ${LVN[LVo(r.z)][0]}</span></b><b class="${cl(r.pl)}">${fm(r.e)}</b></div><div class="sub">Gain trading : <span class="${cl(r.pl)}">${sg(r.pl)}${fm(Math.abs(r.pl))} (${pc2(r.pl/r.st*100)})</span> • cash ${fm(r.z.cash)} • ${r.z.n} ordres • frais ${fm(r.z.fees)}</div><div class="st">${pcs}<div>Investi dans le PC<b>${fm(r.z.inv||0)}</b></div><div>Succès<b>${Object.keys(r.z.ach).length} / ${ACH.length}</b></div></div><div style="margin-top:8px;overflow:auto"><table><tr><th>Action</th><th>Sens</th><th>Qté</th><th>Valeur</th><th>P&L</th></tr>${ps.length?ps.map(row).join(''):'<tr><td colspan=5 class="sub">Aucune position ouverte.</td></tr>'}</table></div></div>`}).join('')}
+const LVN=[['Débutant',0],['Confirmé',500],['Expert',2500],['Professionnel',10000]];
+const AL={SPY:0,QQQ:0,AAPL:0,MSFT:0,KO:0,JPM:0,XAU:0,GOOGL:1,AMZN:1,META:1,MC:1,TTE:1,XOM:1,OIL:1,NFLX:1,NVDA:2,AMD:2,TSLA:2,BTC:2,ETH:2,SOL:3};
+const SEC={SPY:'Indices',QQQ:'Indices',AAPL:'Tech',MSFT:'Tech',NVDA:'Tech',GOOGL:'Tech',AMD:'Tech',META:'Tech',AMZN:'Conso',TSLA:'Conso',NFLX:'Conso',MC:'Conso',KO:'Conso',JPM:'Finance',TTE:'Énergie',OIL:'Énergie',XOM:'Énergie',BTC:'Crypto',ETH:'Crypto',SOL:'Crypto',XAU:'Or'};
+const CT=[['⚡ Sprint des 10 000 $','Atteindre 10 000 $ de patrimoine en moins de 100 jours',1e4,100,500,0],['🚀 Cap des 50 000 $','Atteindre 50 000 $ de patrimoine en moins de 150 jours',5e4,150,1500,1],['💎 Million express','Atteindre 1 000 000 $ de patrimoine en moins de 300 jours',1e6,300,5000,2]];
+const ctok=i=>s=>s.ct&&s.ct[i]&&s.ct[i].st=='ok';
+const TT=[['🌱 Apprenti',()=>1,''],['📊 Trader confirmé',()=>LV()>=1,'niveau Confirmé'],['🦈 Requin des marchés',()=>LV()>=2,'niveau Expert'],['👑 Légende de Wall Street',()=>LV()>=3,'niveau Professionnel'],['⚡ Sprinteur',()=>ctok(0)(S),'contrat Sprint'],['🚀 Visionnaire',()=>ctok(1)(S),'contrat 50 000 $'],['💎 Roi du million',()=>ctok(2)(S),'contrat Million'],['🎯 Machine à missions',()=>(S.mdn||0)>=10,'10 missions']];
+const nf=n=>Math.round(n).toLocaleString('fr-FR'),LVo=z=>{const x=z.xp??(z.st?0:10000);let l=0;LVN.forEach((v,i)=>{if(x>=v[1])l=i});return l},XP=()=>S.xp??(S.xp=S.st?0:10000),LV=()=>LVo(S),lk=s=>AL[s]>LV();
+const DQ=()=>{const p=Math.floor(M.t/(TPD*10));if(!S.dq||S.dq.p!=p)S.dq={p,g:0,t:0,d:[0,0,0]};return S.dq};
+function gx(n){const a=LV();S.xp=XP()+n;const b=LV();if(b>a){toast('⭐ Niveau '+LVN[b][0]+' atteint !');nw('⭐ Nouveau niveau : '+LVN[b][0]+' (nouveaux actifs débloqués)',true)}}
+function mprog(){const d=DQ(),K=[1,4,20,100][LV()],n=new Set(Object.keys(S.pos).map(x=>SEC[x])).size;return[['Gagner '+nf(500*K)+' $',Math.max(0,d.g),500*K],['Réaliser 5 transactions',d.t,5],['Investir dans 3 secteurs',n,3]]}
+function mis(){const d=DQ();mprog().forEach((m,i)=>{if(!d.d[i]&&m[1]>=m[2]){d.d[i]=1;S.mdn=(S.mdn||0)+1;toast('✅ Mission : '+m[0]);gx([100,100,150][i])}})}
+function cts(){const dy=Math.floor(M.t/TPD);S.ct=S.ct||{};CT.forEach((c,i)=>{const o=S.ct[i];if(!o||o.st!='run')return;if(eqv()>=c[2]){o.st='ok';toast('📜 Contrat réussi : '+c[0]);gx(c[4])}else if(dy-o.s>=c[3]){o.st='ko';toast('📜 Contrat échoué : '+c[0])}})}
+function acc(i){S.ct=S.ct||{};if(LV()<CT[i][5])return toast('🔒 Niveau insuffisant');if(eqv()>=CT[i][2])return toast('Tu dépasses déjà cet objectif');S.ct[i]={st:'run',s:Math.floor(M.t/TPD)};toast('📜 Contrat accepté');sv();draw()}
+function proUI(){const l=LV(),x=XP(),nx=LVN[l+1],pc=nx?Math.min(100,(x-LVN[l][1])/(nx[1]-LVN[l][1])*100):100,d=DQ(),dl=Math.ceil(((d.p+1)*TPD*10-M.t)/TPD),dy=Math.floor(M.t/TPD),un=v=>A.filter(a=>AL[a.s]==v).map(a=>a.s).join(', ');
+const row=(a,b)=>`<div class="it" style="grid-template-columns:1fr auto;cursor:default"><span style="color:var(--t);white-space:normal">${a}</span><b>${b}</b></div>`;
+$('pro').innerHTML=`<div class="box" style="margin-bottom:10px"><h3>⭐ ${LVN[l][0]} — ${TT[S.ti||0][0]}</h3><div style="background:var(--p2);border-radius:8px;height:10px;overflow:hidden"><div style="width:${pc}%;height:100%;background:var(--ac)"></div></div><div class="sub" style="margin-top:4px">${nf(x)} XP${nx?' / '+nf(nx[1])+' pour '+nx[0]+' • débloque : '+un(l+1):' • niveau maximum'}</div><div class="sub">+10 XP par ordre significatif, +25 si tu gagnes, +100 par succès ; missions et contrats rapportent plus.</div></div>
+<div class="box" style="margin-bottom:10px"><h3>🎖️ Titres (affichés à côté de ton pseudo)</h3><div class="row">${TT.map((t,i)=>t[1]()?`<button class="btn ${(S.ti||0)==i?'on':''}" onclick="S.ti=${i};sv();draw()">${t[0]}</button>`:`<button class="btn" style="opacity:.4;cursor:default">🔒 ${t[2]}</button>`).join('')}</div></div>
+<div class="box" style="margin-bottom:10px"><h3>📅 Missions du jour</h3>${mprog().map((m,i)=>row((d.d[i]?'✅ ':'⬜ ')+m[0]+' <span class="sub">(+'+[100,100,150][i]+' XP)</span>',nf(Math.min(m[1],m[2]))+' / '+nf(m[2]))).join('')}<div class="sub" style="margin-top:4px">Nouvelles missions dans ${dl} jour${dl>1?'s':''} de bourse (renouvelées tous les 10 jours). Les montants grandissent avec ton niveau.</div></div>
+<div class="box" style="margin-bottom:10px"><h3>📜 Contrats spéciaux</h3>${CT.map((c,i)=>{const o=(S.ct||{})[i];let b;if(o&&o.st=='ok')b='<span class="up">✅ Réussi</span>';else if(o&&o.st=='run')b=`${nf(eqv())} / ${nf(c[2])} $ • jour ${dy-o.s} / ${c[3]}`;else if(LV()<c[5])b='🔒 '+LVN[c[5]][0];else b=`<button class="btn buy" onclick="acc(${i})">${o?'Réessayer':'Accepter'}</button>`;return row(c[0]+'<div class="sub">'+c[1]+' (+'+nf(c[4])+' XP)'+(o&&o.st=='ko'?' • <span class="dn">échoué</span>':'')+'</div>',b)}).join('')}</div>`}
+function shop(k,i){const x=PCD[k][i];if(S.cash<x[1])return toast('Pas assez de cash : il manque '+fm(x[1]-S.cash));S.cash-=x[1];S.inv=(S.inv||0)+x[1];PC()[k]=i;toast('🛒 '+x[0]+' installé');sv();draw()}
+function shopUI(){const q=PC(),g=PX('g'),n=PX('n'),u=Object.keys(S.pos).length+S.ord.length;
+$('pcs').innerHTML=`<h3>🖥️ Mon PC</h3><div class="st"><div>Carte graphique<b>${g[0]}</b></div><div>Processeur<b>${PX('c')[0]}</b></div><div>RAM<b>${PX('r')[0]}</b></div><div>Connexion<b>${n[0]}</b></div><div>Emplacements (positions + ordres)<b>${u} / ${SL()}</b></div><div>Cash disponible<b>${fm(S.cash)}</b></div></div><div class="sub" style="margin-top:6px">Tes ordres au marché mettent ${n[2]} tick(s) à arriver et glissent jusqu'à ${(n[3]*100).toFixed(2)} % • Graphique : ${nc()} bougies${g[2]<30?' • Bollinger verrouillé':''}${g[2]<20?' • carte du marché verrouillée':''} • Vitesse max : x${cpuT()>=4?4:cpuT()>=2?2:1}</div>`;
+$('shop').innerHTML=CATS.map(([k,t])=>`<div class="box" style="margin-bottom:10px"><h3>${t}</h3>${PCD[k].map((x,i)=>{const own=i==q[k],up=i>q[k];return`<div class="it" style="grid-template-columns:1fr auto 92px;cursor:default;opacity:${i<q[k]?.35:1};${own?'border-color:var(--ac)':''}"><span style="color:var(--t)">${x[0]} <span class="sub">${ef(k,x)}</span></span><b>${up?fm(x[1]):''}</b>${own?'<span class="up" style="text-align:right">✔ Installé</span>':up?`<button class="btn buy" onclick="shop('${k}',${i})">Acheter</button>`:'<span></span>'}</div>`}).join('')}</div>`).join('')}
+const SETS={tech:['AAPL','MSFT','NVDA','GOOGL','AMZN','META','TSLA','QQQ','AMD','NFLX'],crypto:['BTC','ETH','SOL'],energy:['TTE','OIL','XOM'],semi:['NVDA','AMD']};
+const EVT=[['💥','Krach éclair','Vente panique sur tous les marchés, l\'or sert de valeur refuge.',0,30,0,[['all',-.07,-.0005,2],['XAU',.04,.0002,1]]],
+['🚀','Rebond miracle','Les investisseurs reviennent en masse.',1,30,0,[['all',.05,.0004,1.3]]],
+['🏦','Baisse des taux','La banque centrale assouplit sa politique.',1,60,0,[['all',.03,.0002,.9],['tech',.02,.0002,1]]],
+['📈','Hausse surprise des taux','Les marchés encaissent, les banques en profitent.',0,60,0,[['all',-.03,-.0002,1.4],['JPM',.04,.0002,1]]],
+['🛢️','Pénurie de pétrole','Tensions sur l\'offre : l\'énergie s\'envole.',1,50,0,[['energy',.07,.0003,1.5],['all',-.01,0,1]]],
+['⛽','Effondrement du pétrole','Surproduction : l\'énergie plonge.',0,50,0,[['energy',-.07,-.0003,1.5]]],
+['🤖','Percée en IA','Une annonce majeure dope la tech, NVIDIA en tête.',1,40,0,[['tech',.03,.0003,1.3],['NVDA',.06,.0003,1.5]]],
+['⚖️','Procès antitrust','La tech est dans le viseur des régulateurs.',0,40,0,[['tech',-.06,-.0003,1.6]]],
+['🚫','Interdiction crypto','Un grand pays durcit sa régulation.',0,40,0,[['crypto',-.12,-.0004,2]]],
+['🪙','Adoption massive crypto','Les institutions achètent.',1,40,0,[['crypto',.12,.0004,1.8]]],
+['🌍','Tensions géopolitiques','Fuite vers l\'or et le pétrole.',0,50,0,[['all',-.025,-.0002,1.7],['XAU',.05,.0003,1],['OIL',.05,.0003,1.4]]],
+['👜','Boom du luxe','La consommation grimpe : LVMH et Amazon en profitent.',1,40,0,[['MC',.06,.0003,1.2],['AMZN',.03,.0002,1]]],
+['🔋','Rappel massif Tesla','Tesla annonce un rappel de véhicules.',0,40,0,[['TSLA',-.09,-.0004,1.8]]],
+['🦢','Cygne noir','Événement imprévisible : panique générale.',0,25,1,[['all',-.12,-.0008,3],['XAU',.06,.0004,1.5]]],
+['🛃','Guerre commerciale','Nouveaux droits de douane : luxe et tech trinquent.',0,45,0,[['all',-.02,-.0002,1.4],['MC',-.05,-.0003,1.3],['tech',-.02,-.0002,1.2]]],
+['🧊','Inflation en recul','Les marchés respirent, la tech mène le rallye.',1,50,0,[['all',.025,.0002,.9],['tech',.015,.0002,1]]],
+['🔌','Pénurie de puces','Les semi-conducteurs manquent : NVIDIA et AMD reculent.',0,40,0,[['semi',-.06,-.0003,1.6]]],
+['🎬','Série événement','Netflix explose son audience.',1,35,0,[['NFLX',.08,.0003,1.4]]],
+['🏚️','Panique bancaire','Une banque régionale tombe : JPMorgan et le marché secoués.',0,45,0,[['JPM',-.07,-.0004,1.7],['all',-.02,-.0002,1.4],['XAU',.03,.0002,1]]],
+['🎄','Rallye de fin d\'année','Les investisseurs sont d\'humeur festive.',1,60,0,[['all',.015,.0002,.85]]],
+['🕵️','Piratage d\'une plateforme crypto','Les cryptos s\'effondrent.',0,35,0,[['crypto',-.1,-.0004,2]]],
+['🛡️','Valeurs défensives en vogue','Coca-Cola et l\'or attirent les prudents.',1,40,0,[['KO',.05,.0003,.9],['XAU',.03,.0002,1]]],
+['🫧','Doutes sur la bulle IA','Les valorisations inquiètent, NVIDIA décroche.',0,45,0,[['tech',-.05,-.0004,1.7],['NVDA',-.05,-.0004,1.9]]],
+['☀️','Vague de chaleur','La demande d\'énergie explose.',1,40,0,[['energy',.05,.0003,1.3]]]];
+const inS=(g,s)=>g=='all'||g==s||(SETS[g]&&SETS[g].includes(s));
+let ub=0;
+function evFx(s){let d=0,v=1;M.ev.forEach(e=>EVT[e.k][6].forEach(f=>{if(inS(f[0],s)){d+=f[2];v=Math.max(v,f[3])}}));return{d,v}}
+function evStep(q){M.ev=M.ev||[];M.evh=M.evh||[];M.ev.forEach(e=>e.l--);M.ev=M.ev.filter(e=>e.l>0);
+if(q||Math.random()>.028||M.ev.length>=3||M.t-(M.le||-99)<12)return;const k=Math.floor(Math.random()*EVT.length),E=EVT[k];if(E[5]&&Math.random()<.7||M.ev.some(e=>e.k==k))return;M.le=M.t;
+E[6].forEach(f=>A.forEach(a=>{if(inS(f[0],a.s))M.px[a.s]*=1+f[1]*(f[0]=='all'?a.b:1)}));
+M.ev.push({k,l:E[4]});M.evh.unshift({t:clk(),k});if(M.evh.length>15)M.evh.pop();ub++;nw(E[0]+' '+E[1],E[3]);toast(E[0]+' '+E[1])}
+let S,M,sel='SPY',tf=5,BB=false,si=1,tm,news=[];
+const SP=[0,2000,1000,500];
+const g=()=>{let u=0;while(!u)u=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*Math.random())},ft=()=>g()*(Math.random()<.04?2.3:1);
+const $=i=>document.getElementById(i),fm=n=>Math.round(n).toLocaleString('fr-FR')+' $',fp=n=>n>=1000?fm(n):n.toFixed(2).replace('.',',')+' $',sg=n=>n>=0?'+':'−',cl=n=>n>=0?'up':'dn',pc2=n=>sg(n)+Math.abs(n).toFixed(2).replace('.',',')+'%';
+const P=s=>M.px[s],eqv=()=>S.cash+Object.entries(S.pos).reduce((a,[k,v])=>a+v.q*P(k),0),gross=()=>Object.entries(S.pos).reduce((a,[k,v])=>a+Math.abs(v.q*P(k)),0);
+const clk=()=>{const m=570+(M.t%TPD)*15;return`Jour ${Math.floor(M.t/TPD)+1} • ${String(Math.floor(m/60)).padStart(2,0)}:${String(m%60).padStart(2,0)}`};
+function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)}
+function nw(t,u){news.unshift([clk(),t,u]);news.length=Math.min(news.length,12)}
+const MK='bourse_sim_v2_market',UK='bourse_sim_v2_users',SK='bourse_sim_v2_session';let U={},cur=null;
+const newS=()=>({cash:NEW0,pos:{},ord:[],his:[],eq:[NEW0],fees:0,n:0,sw:0,mc:0,ach:{},id:1,st:NEW0,inv:0,pc:{g:0,c:0,r:0,n:0}});
+function init(){try{U=JSON.parse(localStorage.getItem(UK))||{}}catch(e){U={}}let d=null;try{d=JSON.parse(localStorage.getItem(MK))}catch(e){}
+if(d&&d.px){M=d;A.forEach(a=>{if(M.px[a.s])return;let p=a.p,h=[p];for(let i=1;i<H;i++){p*=Math.exp(a.vol*Math.sqrt(DT)*g());h.push(p)}M.px[a.s]=p;M.h[a.s]=h;M.o[a.s]=M.hi[a.s]=M.lo[a.s]=p})}else{M={t:0,r:1,px:{},h:{},o:{},hi:{},lo:{},ev:[],evh:[]};A.forEach(a=>{M.px[a.s]=a.p;M.h[a.s]=[a.p];M.o[a.s]=a.p;M.hi[a.s]=M.lo[a.s]=a.p});S=newS();for(let i=0;i<H;i++)tick(1);S=null}
+const c=localStorage.getItem(SK);if(c&&U[c])go(c);else $('au').style.display='flex'}
+function go(k){cur=k;S=U[k].S;START=S.st||100000;localStorage.setItem(SK,k);$('au').style.display='none';$('pw').value='';sel='SPY';run();draw()}
+function out(){sv();clearInterval(tm);localStorage.removeItem(SK);cur=null;S=null;$('au').style.display='flex'}
+async function hs(t){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))|0;return'f'+h}}
+async function auth(reg){const n=$('un').value.trim(),p=$('pw').value,k=n.toLowerCase(),e=$('ae');if(!n||p.length<4)return e.textContent='Pseudo requis et mot de passe de 4 caractères minimum.';const h=await hs(k+p);
+if(reg){if(U[k])return e.textContent='Ce pseudo est déjà pris.';let o=null;if(!Object.keys(U).length)try{o=JSON.parse(localStorage.getItem('bourse_sim_v1')).S}catch(x){}U[k]={n,h,S:o||newS()};sv0()}
+else if(!U[k]||U[k].h!=h)return e.textContent='Pseudo ou mot de passe incorrect.';e.textContent='';go(k)}
+function sv0(){try{localStorage.setItem(UK,JSON.stringify(U))}catch(e){}}
+
+function run(){clearInterval(tm);if(SP[si])tm=setInterval(()=>tick(0),SP[si]);$('spd').textContent=['⏸ Pause','x1','x2','x4'][si]}
+function bbt(b){if(!BB&&PX('g')[2]<30)return toast('🔒 Bollinger : il faut au moins une GeForce RTX 3060');BB=!BB;b.classList.toggle('on')}
+function spd(){let n=(si+1)%4;if(n==2&&cpuT()<2||n==3&&cpuT()<4){toast('🔒 Processeur trop faible pour x'+(n==2?2:4));n=0}si=n;run()}
+function sv(){if(!S||!cur)return;U[cur].S=S;sv0();try{localStorage.setItem(MK,JSON.stringify(M))}catch(e){}}
+function tick(q){M.t++;if(M.t%TPD===0){A.forEach(a=>{M.o[a.s]=M.hi[a.s]=M.lo[a.s]=P(a.s)});if(Math.random()<.15){const w=[.4,.3,.18,.12];let r=Math.random(),i=0;while(i<3&&r>w[i]){r-=w[i];i++}if(i!==M.r){M.r=i;if(!q)nw('Régime de marché : '+REG[i][0],i!==2)}}}
+const R=REG[M.r];M.mm=(M.mm||0)*.99+.04*SM*R[2]*Math.sqrt(DT)*g();M.mo=M.mo||{};const rm=R[1]*DT+SM*R[2]*Math.sqrt(DT)*ft()*NZ+M.mm;
+evStep(q);
+A.forEach(a=>{const id=Math.sqrt(Math.max(a.vol*a.vol-a.b*a.b*SM*SM,Math.pow(.35*a.vol,2)));const fx=evFx(a.s);M.mo[a.s]=(M.mo[a.s]||0)*.985+.04*a.vol*R[2]*Math.sqrt(DT)*g();let r=a.mu*DT+a.b*rm+id*R[2]*fx.v*Math.sqrt(DT)*ft()*NZ+M.mo[a.s]-.5*a.vol*a.vol*DT+fx.d;
+if(Math.random()<.0024){const u=Math.random()<.5,m=(.025+Math.random()*.05)*Math.max(.5,a.vol/.3);r+=u?m:-m;if(!q)nw(`${a.n} : ${u?(a.k=='e'?'résultats au-dessus des attentes':'afflux de capitaux'):(a.k=='e'?'avertissement sur résultats':'vague de ventes')} (${u?'+':'−'}${(m*100).toFixed(1)} %)`,u)}
+const n=P(a.s)*Math.exp(r);M.px[a.s]=n;const h=M.h[a.s];h.push(n);if(h.length>H)h.shift();M.hi[a.s]=Math.max(M.hi[a.s],n);M.lo[a.s]=Math.min(M.lo[a.s],n)});
+if(S.cash<0)S.cash+=S.cash*.05*DT;
+S.ord=S.ord.filter(o=>{const p=P(o.s),hit=o.ty=='m'?--o.w<=0:o.ty=='l'?(o.d>0?p<=o.px:p>=o.px):(o.d>0?p>=o.px:p<=o.px);if(!hit)return true;const dq=fit(o.s,o.d,o.sh,o.q,p);if(dq)ex(o.s,dq,o.ty=='m'?xp(p,dq):p,1);else toast('Ordre '+o.s+' annulé : aucune position correspondante');return false});
+const e=eqv(),gr=gross();if(gr>0&&e<.2*gr){Object.keys(S.pos).forEach(k=>ex(k,-S.pos[k].q,P(k),1));S.ord=[];S.mc++;toast('⚠️ Appel de marge : positions liquidées');nw('Appel de marge : toutes les positions ont été liquidées',false)}
+if(M.t%2===0){S.eq.push(eqv());if(S.eq.length>400)S.eq.shift()}
+chk();if(!q){if(M.t%10===0)sv();draw()}}
+function ex(s,q,px,auto){const o=S.pos[s]||{q:0,avg:0},fee=Math.abs(q)*px*FEE;S.cash-=q*px+fee;S.fees+=fee;let rl=0;const n=o.q+q;
+if(o.q*q<0){const c=Math.min(Math.abs(q),Math.abs(o.q));rl=(px-o.avg)*c*Math.sign(o.q)-fee;if(Math.abs(q)>Math.abs(o.q))o.avg=px}else if(n)o.avg=(o.q*o.avg+q*px)/n;
+o.q=n;if(Math.abs(n)<1e-9)delete S.pos[s];else S.pos[s]=o;
+if(rl){S.his.unshift({t:clk(),s,q,px,rl});if(S.his.length>40)S.his.pop();if(rl>0&&o.q<=0&&q>0)S.sw=1}S.n++;if(Math.abs(q*px)>=Math.max(50,.005*eqv())){const d=DQ();d.t++;gx(10+(rl>0?25:0))}if(rl)DQ().g+=rl}
+function chk(){ACH.forEach((a,i)=>{if(!S.ach[i]&&a[2](S)){S.ach[i]=1;toast('🏆 Succès : '+a[0]);gx(100)}});mis();cts()}
+function tyc(){$('pr').disabled=$('ty').value=='m';if(!$('pr').disabled)$('pr').value=P(sel).toFixed(2)}
+function pc(f){$('am').value=Math.max(10,Math.floor(Math.max(0,eqv())*f))}
+function fit(s,d,sh,q,px){const c=S.pos[s]?S.pos[s].q:0,a=Math.abs(c);
+if(d>0){if(c<0){q=Math.min(q,a);if((a-q)*px<10)q=a}return q}
+if(sh)return c>0?0:-q;
+if(c<=0)return 0;q=Math.min(q,c);if((c-q)*px<10)q=c;return -q}
+function order(d){const sh=d==-2;if(sh)d=-1;const am=Number($('am').value),ty=$('ty').value,px=P(sel);if(lk(sel)&&!S.pos[sel])return toast('🔒 '+sel+' se débloque au niveau '+LVN[AL[sel]][0]);if(!(am>=10))return toast('Montant minimum : 10 $');const q=am/px;
+if(ty=='m'){const cur=S.pos[sel]?S.pos[sel].q:0,dq=fit(sel,d,sh,q,px);if(!dq)return toast(sh?'Clôture d\'abord ta position longue avant de shorter':'Aucune position à vendre : utilise SHORT pour parier à la baisse');const nq=cur+dq,nv=gross()-Math.abs(cur*px)+Math.abs(nq*px);if(nv>2*eqv()&&Math.abs(nq)>Math.abs(cur))return toast('Levier maximum x2 dépassé');if(!cur&&Object.keys(S.pos).length+S.ord.length>=SL())return toast('💾 RAM saturée ('+SL()+' emplacements) : ferme une position ou achète de la RAM');const w=PX('n')[2];if(w){S.ord.push({id:S.id++,s:sel,ty:'m',d,sh,q,px:0,w});toast('📡 Ordre en transit… ('+w+' tick'+(w>1?'s':'')+')')}else{const xq=xp(px,dq);ex(sel,dq,xq);toast(`${dq>0?'Achat':sh?'Short':'Vente'} ${sel} à ${fp(xq)}`)}}
+else{const tp=Number($('pr').value);if(!(tp>0))return toast('Indique un prix déclencheur');if(Object.keys(S.pos).length+S.ord.length>=SL())return toast('💾 RAM saturée ('+SL()+' emplacements) : annule un ordre ou achète de la RAM');S.ord.push({id:S.id++,s:sel,ty,d,sh,q,px:tp});toast('Ordre enregistré')}
+sv();draw()}
+function cx(id){S.ord=S.ord.filter(o=>o.id!=id);draw()}
+function clo(s){if(!S.pos[s])return;ex(s,-S.pos[s].q,P(s));toast('Position '+s+' clôturée');sv();draw()}
+function sel2(s){sel=s;if($('ty').value!='m')tyc();draw()}
+function setTf(n,b){tf=n;document.querySelectorAll('.tf').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw()}
+function tab(i,b){if(i==3)ub=0;document.querySelectorAll('.pg').forEach((p,j)=>p.classList.toggle('on',i==j));document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');draw()}
+function as(s){const h=M.h[s],r=[];for(let i=1;i<h.length;i++)r.push(Math.log(h[i]/h[i-1]));const m=r.reduce((a,b)=>a+b,0)/r.length,sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(r.length-1));let u=0,d=0;for(let i=r.length-14;i<r.length;i++){const x=h[i+1]-h[i];x>0?u+=x:d-=x}return{v:sd*Math.sqrt(TPY),rsi:d?100-100/(1+u/d):100,sma:h.slice(-20).reduce((a,b)=>a+b,0)/20}}
+function candles(s){const h=M.h[s],c=[],n=Math.min(nc(),Math.floor(h.length/tf));for(let i=h.length-n*tf;i<h.length;i+=tf){const x=h.slice(i,i+tf);const y=h.slice(Math.max(0,i-1),i+tf);let v=0;for(let j=1;j<y.length;j++)v+=.4+80*Math.abs(Math.log(y[j]/y[j-1]))+(((Math.sin(y[j]*12.9898)*43758.5453)%1)+1)%1*.6;c.push([x[0],Math.max(...x),Math.min(...x),x[x.length-1],v])}return c}
+let CM='c',HX=null;
+function chart(){const c=$('cv'),w=c.clientWidth,hh=230,d=devicePixelRatio||1;c.width=w*d;c.height=hh*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+let cs=candles(sel);const re=CM=='r',W=w-58,cw=W/cs.length,vh=re?42:0,UP=re?'#26a69a':'#2dd4a7',DN=re?'#ef5350':'#ff6b6b';
+if(CM=='h'){let po,pc;cs=cs.map((z,i)=>{const cl=(z[0]+z[1]+z[2]+z[3])/4,op=i?(po+pc)/2:(z[0]+z[3])/2;po=op;pc=cl;return[op,Math.max(z[1],op,cl),Math.min(z[2],op,cl),cl,z[4]]})}
+const cl2=cs.map(z=>z[3]),bb=cl2.map((_,i)=>{if(i<19)return null;const s=cl2.slice(i-19,i+1),m=s.reduce((a,b)=>a+b,0)/20,sd=Math.sqrt(s.reduce((a,b)=>a+(b-m)**2,0)/20);return[m,m+2*sd,m-2*sd]});
+let mx=Math.max(...cs.map(z=>z[1])),mn=Math.min(...cs.map(z=>z[2]));if(BB)bb.forEach(b=>{if(b){mx=Math.max(mx,b[1]);mn=Math.min(mn,b[2])}});const pd=(mx-mn)*.08||1;mx+=pd;mn-=pd;const top=hh-8-vh,Y=v=>top-(v-mn)/(mx-mn)*(top-8);
+x.strokeStyle='rgba(255,255,255,.06)';x.fillStyle='#8b98b3';x.font='10px system-ui';for(let i=0;i<5;i++){const v=mn+(mx-mn)*i/4,y=Y(v);x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke();x.fillText(fp(v),W+4,y+3)}
+if(BB){[0,1,2].forEach(k=>{x.beginPath();x.strokeStyle=k?'rgba(245,185,66,.5)':'rgba(245,185,66,.9)';let s=0;bb.forEach((b,i)=>{if(!b)return;const px=i*cw+cw/2;s?x.lineTo(px,Y(b[k])):x.moveTo(px,Y(b[k]));s=1});x.stroke()})}
+if(re){const mv=Math.max(...cs.map(z=>z[4]))||1;cs.forEach((z,i)=>{const hv=z[4]/mv*(vh-8);x.fillStyle=(z[3]>=z[0]?UP:DN)+'88';x.fillRect(i*cw+cw*.15,hh-6-hv,cw*.7,hv)});x.fillStyle='#8b98b3';x.fillText('Volume (simulé)',4,hh-vh+4)}
+if(CM=='l'||CM=='a'){const col=cl2[cl2.length-1]>=cl2[0]?UP:DN;x.beginPath();cl2.forEach((v,i)=>{const px=i*cw+cw/2;i?x.lineTo(px,Y(v)):x.moveTo(px,Y(v))});x.strokeStyle=col;x.lineWidth=2;x.stroke();x.lineWidth=1;if(CM=='a'){x.lineTo((cl2.length-.5)*cw,top);x.lineTo(cw/2,top);x.closePath();const gr=x.createLinearGradient(0,0,0,top);gr.addColorStop(0,col+'66');gr.addColorStop(1,col+'05');x.fillStyle=gr;x.fill()}}
+else if(CM=='b'){cs.forEach((z,i)=>{const px=i*cw+cw/2;x.strokeStyle=z[3]>=z[0]?UP:DN;x.beginPath();x.moveTo(px,Y(z[1]));x.lineTo(px,Y(z[2]));x.moveTo(px-cw*.35,Y(z[0]));x.lineTo(px,Y(z[0]));x.moveTo(px,Y(z[3]));x.lineTo(px+cw*.35,Y(z[3]));x.stroke()})}
+else{cs.forEach((z,i)=>{const u=z[3]>=z[0],px=i*cw+cw/2;x.strokeStyle=x.fillStyle=u?UP:DN;x.beginPath();x.moveTo(px,Y(z[1]));x.lineTo(px,Y(z[2]));x.stroke();const t=Y(Math.max(z[0],z[3])),b=Y(Math.min(z[0],z[3]));x.fillRect(px-cw*.35,t,cw*.7,Math.max(1,b-t))})}
+if(re){x.beginPath();x.strokeStyle='#f5b942';let s0=0;cl2.forEach((_,i)=>{if(i<19)return;const m=cl2.slice(i-19,i+1).reduce((a,b)=>a+b,0)/20,px=i*cw+cw/2;s0?x.lineTo(px,Y(m)):x.moveTo(px,Y(m));s0=1});x.stroke()}
+const o=S.pos[sel];if(o){x.setLineDash([4,3]);x.strokeStyle='#f5b942';x.beginPath();x.moveTo(0,Y(o.avg));x.lineTo(W,Y(o.avg));x.stroke();x.setLineDash([]);x.fillStyle='#f5b942';x.fillText('PRU',W+4,Y(o.avg)-3)}
+if(re){const lc=cl2[cl2.length-1],ly=Y(lc),col=lc>=cs[cs.length-1][0]?UP:DN;x.setLineDash([2,3]);x.strokeStyle=col;x.beginPath();x.moveTo(0,ly);x.lineTo(W,ly);x.stroke();x.setLineDash([]);x.fillStyle=col;x.fillRect(W,ly-8,56,16);x.fillStyle='#fff';x.fillText(fp(lc),W+3,ly+3.5);
+if(HX&&HX.x<W&&HX.y<top){const i=Math.min(cs.length-1,Math.max(0,Math.floor(HX.x/cw))),z=cs[i],px=i*cw+cw/2;x.setLineDash([3,3]);x.strokeStyle='rgba(255,255,255,.35)';x.beginPath();x.moveTo(px,0);x.lineTo(px,top);x.moveTo(0,HX.y);x.lineTo(W,HX.y);x.stroke();x.setLineDash([]);const tx=`O ${fp(z[0])}  H ${fp(z[1])}  B ${fp(z[2])}  C ${fp(z[3])}  ${pc2((z[3]/z[0]-1)*100)}`;x.fillStyle='rgba(11,18,32,.88)';x.fillRect(2,2,x.measureText(tx).width+10,16);x.fillStyle='#e8edf7';x.fillText(tx,7,13)}}}
+function eqc(){const c=$('ec'),w=c.clientWidth,hh=180,d=devicePixelRatio||1;c.width=w*d;c.height=hh*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);const e=S.eq,mx=Math.max(...e,START),mn=Math.min(...e,START),Y=v=>hh-8-(v-mn)/(mx-mn||1)*(hh-16),W=w-60;
+x.setLineDash([4,3]);x.strokeStyle='rgba(255,255,255,.25)';x.beginPath();x.moveTo(0,Y(START));x.lineTo(W,Y(START));x.stroke();x.setLineDash([]);const u=e[e.length-1]>=START;x.beginPath();e.forEach((v,i)=>i?x.lineTo(i*W/(e.length-1),Y(v)):x.moveTo(0,Y(v)));x.strokeStyle=u?'#2dd4a7':'#ff6b6b';x.lineWidth=2;x.stroke();x.fillStyle='#8b98b3';x.font='10px system-ui';x.fillText(fm(mx),W+4,10);x.fillText(fm(mn),W+4,hh-3)}
+function draw(){if(!S)return;const e=eqv(),pl=e-START+(S.inv||0),on=i=>$('p'+i).classList.contains('on');
+$('clk').textContent=U[cur].n+' '+TT[S.ti||0][0]+' • '+LVN[LV()][0]+' • '+clk();$('eb').textContent=ub?'('+ub+')':'';$('eq').textContent=fm(e);$('eqs').innerHTML=`<span class="${cl(pl)}">${sg(pl)}${fm(Math.abs(pl))} (${pc2(pl/START*100)})</span> • cash ${fm(S.cash)}`;$('reg').textContent=REG[M.r][0];$('evb').innerHTML=(M.ev||[]).map(e=>{const E=EVT[e.k];return`<span class="chip ${E[3]?'up':'dn'}">${E[0]} ${E[1]} · ${e.l}</span>`}).join('');
+if(on(0)){$('list').innerHTML=A.map(a=>{const c=(P(a.s)/M.o[a.s]-1)*100;return`<div class="it ${a.s==sel?'on':''}" onclick="sel2('${a.s}')" style="opacity:${lk(a.s)?.5:1}"><b>${a.s}</b><span>${lk(a.s)?'🔒 niveau '+LVN[AL[a.s]][0]:a.n}</span><span style="color:var(--t)">${fp(P(a.s))}</span><span class="${cl(c)}" style="text-align:right">${pc2(c)}</span></div>`}).join('');
+$('hm').parentNode.style.display=PX('g')[2]>=20?'':'none';$('hm').innerHTML=A.map(a=>{const c=(P(a.s)/M.o[a.s]-1)*100,al=Math.min(.8,.12+Math.abs(c)/5);return`<div onclick="sel2('${a.s}')" style="background:rgba(${c>=0?'45,212,167':'255,107,107'},${al})"><b>${a.s}</b>${pc2(c)}</div>`}).join('');
+const a=A.find(z=>z.s==sel),c=(P(sel)/M.o[sel]-1)*100,st=as(sel),px=P(sel);$('sn').textContent=a.s+' — '+a.n;$('sp').innerHTML=`${fp(px)} <span class="${cl(c)}">${pc2(c)}</span>`;chart();
+$('as').innerHTML=[['Volatilité réalisée',(st.v*100).toFixed(1)+' %'],['Vol. / Bêta réf.',(a.vol*100).toFixed(0)+' % / '+a.b.toFixed(2)],['RSI (14)',st.rsi.toFixed(0)+(st.rsi>70?' surachat':st.rsi<30?' survente':'')],['Moyenne mobile 20',fp(st.sma)],['Haut / bas séance',fp(M.hi[sel])+' / '+fp(M.lo[sel])],['PER',a.pe?a.pe+'x':'—']].map(z=>`<div>${z[0]}<b>${z[1]}</b></div>`).join('');
+const o=S.pos[sel];$('cl').style.display=o?'':'none';$('held').textContent=o?`Position : ${o.q>0?'long':'short'} ${Math.abs(o.q).toLocaleString('fr-FR',{maximumSignificantDigits:4})} @ ${fp(o.avg)} (${fm(o.q*px)})`:'Aucune position sur cet actif.';
+$('news').innerHTML=news.length?news.map(n=>`<div>${n[0]} — ${n[1]} <span class="${n[2]?'up':'dn'}">${n[2]?'▲':'▼'}</span></div>`).join(''):'<div class="sub">Rien à signaler pour l\'instant.</div>'}
+if(on(1)){const r=Object.entries(S.pos);$('pos').innerHTML='<tr><th>Actif</th><th>Qté</th><th>PRU</th><th>Cours</th><th>P&L</th><th></th></tr>'+(r.length?r.map(([k,v])=>{const p=(P(k)-v.avg)*v.q;return`<tr><td>${k} ${v.q<0?'(short)':''}</td><td>${Math.abs(v.q).toLocaleString('fr-FR',{maximumSignificantDigits:4})}</td><td>${fp(v.avg)}</td><td>${fp(P(k))}</td><td class="${cl(p)}">${sg(p)}${fm(Math.abs(p))}</td><td><button class="btn" onclick="clo('${k}')">Clôturer</button></td></tr>`}).join(''):'<tr><td colspan=6 class="sub">Aucune position. Passe un ordre dans l\'onglet Marché.</td></tr>');
+$('ord').innerHTML='<tr><th>Actif</th><th>Type</th><th>Sens</th><th>Prix</th><th></th></tr>'+(S.ord.length?S.ord.map(o=>`<tr><td>${o.s}</td><td>${o.ty=='m'?'En transit':o.ty=='l'?'Limite':'Stop'}</td><td>${o.d>0?'Achat':o.sh?'Short':'Vente'}</td><td>${o.px?fp(o.px):'—'}</td><td>${o.ty=='m'?'':`<button class="btn" onclick="cx(${o.id})">Annuler</button>`}</td></tr>`).join(''):'<tr><td colspan=5 class="sub">Aucun ordre en attente.</td></tr>');
+$('his').innerHTML='<tr><th>Heure</th><th>Actif</th><th>Prix</th><th>Résultat</th></tr>'+(S.his.length?S.his.map(h=>`<tr><td>${h.t}</td><td>${h.s}</td><td>${fp(h.px)}</td><td class="${cl(h.rl)}">${sg(h.rl)}${fm(Math.abs(h.rl))}</td></tr>`).join(''):'<tr><td colspan=4 class="sub">Aucune clôture pour l\'instant.</td></tr>')}
+if(on(3)){$('eva').innerHTML=M.ev.length?M.ev.map(e=>{const E=EVT[e.k];return`<div class="box" style="margin-bottom:6px;border-color:var(--${E[3]?'up':'dn'})"><b>${E[0]} ${E[1]}</b><div class="sub">${E[2]}</div><div class="sub">Encore ${e.l} ticks • touche : ${E[6].map(f=>f[0]=='all'?'tout le marché':f[0]).join(', ')}</div></div>`}).join(''):'<div class="sub">Aucun événement actif : le marché suit son cours normal.</div>';
+$('evh').innerHTML=M.evh.length?M.evh.map(h=>`<div>${h.t} — ${EVT[h.k][0]} ${EVT[h.k][1]} <span class="${EVT[h.k][3]?'up':'dn'}">${EVT[h.k][3]?'▲':'▼'}</span></div>`).join(''):'<div class="sub">Aucun événement pour l\'instant. Patience…</div>'}
+if(on(4))shopUI();
+if(on(5))rankUI();
+if(on(6))proUI();
+if(on(2)){$('lb').innerHTML=Object.entries(U).map(([k,u])=>{const z=k==cur?S:u.S;return[u.n,z.cash+Object.entries(z.pos).reduce((a,[x,v])=>a+v.q*P(x),0)]}).sort((a,b)=>b[1]-a[1]).map((r,i)=>`<div class="it" style="grid-template-columns:30px 1fr auto"><b>${i+1}</b><span style="color:var(--t)">${r[0]}</span><b class="${cl(r[1]-START)}">${fm(r[1])}</b></div>`).join('');eqc();const E=S.eq,r=[];for(let i=1;i<E.length;i++)r.push(E[i]/E[i-1]-1);const m=r.reduce((a,b)=>a+b,0)/r.length,sd=Math.sqrt(r.reduce((a,b)=>a+(b-m)**2,0)/(r.length-1))||1;let pk=0,dd=0;E.forEach(v=>{pk=Math.max(pk,v);dd=Math.min(dd,v/pk-1)});const w=S.his.filter(h=>h.rl>0).length;
+$('ms').innerHTML=[['Rendement',pc2(pl/START*100)],['Ratio de Sharpe',(m/sd*Math.sqrt(TPY/2)).toFixed(2)],['Baisse max',pc2(dd*100)],['Taux de réussite',S.his.length?Math.round(w/S.his.length*100)+' %':'—'],['Frais payés',fm(S.fees)],['Exposition',e>0?(gross()/e).toFixed(2)+'x':'—']].map(z=>`<div>${z[0]}<b>${z[1]}</b></div>`).join('');
+$('ach').innerHTML=ACH.map((a,i)=>`<div class="box" style="opacity:${S.ach[i]?1:.4};padding:8px 10px"><b>${S.ach[i]?'🏆':'🔒'} ${a[0]}</b><div class="sub">${a[1]}</div></div>`).join('')}}
+function exp(){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({S,M})],{type:'application/json'}));a.download='bourse-sauvegarde.json';a.click()}
+function impf(i){const f=i.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!d.S||!d.M)throw 0;S=d.S;M=d.M;START=S.st||100000;sv();toast('Sauvegarde importée');draw()}catch(e){toast('Fichier invalide')}};r.readAsText(f)}
+function rst(){if(confirm('Repartir de 3 000 $ avec un PC de base ?')){S=newS();START=S.st;sv();draw()}}
+const cv0=$('cv');['pointermove','pointerdown'].forEach(n=>cv0.addEventListener(n,e=>{const r=cv0.getBoundingClientRect();HX={x:e.clientX-r.left,y:e.clientY-r.top};if(CM=='r')chart()}));cv0.addEventListener('pointerleave',()=>{HX=null;if(CM=='r')chart()});
+init();draw();
+</script></body></html>
